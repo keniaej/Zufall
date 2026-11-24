@@ -2,7 +2,7 @@
 
 Projekt WS 2026/27: Ein KI-Agent, der öffentliche Transport- und Lagerausschreibungen von mehreren Plattformen sammelt, nach ZUFALLs Kriterien qualifiziert und in einem Power-BI-Dashboard darstellt.
 
-Die vollständige Aufgabenstellung steht in [docs/projekt.md](docs/projekt.md), die offenen Punkte in [docs/offene_fragen.md](docs/offene_fragen.md).
+Die vollständige Aufgabenstellung steht in [docs/projekt.md](docs/projekt.md), die offenen Punkte in [docs/offene_fragen.md](docs/offene_fragen.md), die Entscheidungen von ZUFALL und Team in [docs/entscheidungen.md](docs/entscheidungen.md). Wie ein Lauf abläuft und wie die Bausteine zusammenhängen, zeigen die Diagramme in [docs/ablauf.md](docs/ablauf.md).
 
 ## Pipeline und Stand
 
@@ -104,6 +104,8 @@ Der `Agent` kennt keine einzelne Plattform und keine einzelne Regel. Er arbeitet
 | `dashboard/README.md` | **Platzhalter** für das Power-BI-Dashboard, mit den Fragen, die wir noch klären müssen. | neu |
 | `docs/projekt.md` | Aufgabenstellung und unsere geplante Pipeline. | neu |
 | `docs/offene_fragen.md` | Checkliste aller offenen Punkte (Team und Fragen an ZUFALL). | neu |
+| `docs/entscheidungen.md` | Entscheidungen von ZUFALL und Team mit Datum, CPV-Liste v2 und kritische Punkte dazu. | neu |
+| `docs/ablauf.md` | Flussdiagramme: Ablauf eines Laufs, Klassen und Abgleich der Übersicht (Mermaid). | neu |
 | `tests/` | Tests ohne Internet, starten mit `python -m pytest`. `test_agent_und_bericht.py` lässt den ganzen Agenten mit Testquellen laufen (inkl. Excel und Abgleich), die anderen prüfen Kriterien, Prüfungen, Quellen und Hilfsfunktionen. `conftest.py` enthält `FesteQuelle`, eine Testquelle ohne Internet. | neu |
 | `output/` | Hier landen `ausschreibungen.xlsx`, die Sicherungen (`sicherungen/`, die letzten 10 Stände) und `log.txt` (Protokoll des automatischen Laufs). Wird **nicht** zu GitHub hochgeladen, es liegt nur auf eurem Rechner. | neu |
 
