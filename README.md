@@ -74,6 +74,7 @@ Der `Agent` kennt keine einzelne Plattform und keine einzelne Regel. Er arbeitet
 | `einstellungen.py` | **`class Einstellungen`**: Technik (Startdatum, Land, Bekanntmachungsarten, Ordner). | Notebook (TEIL 1) |
 | `kriterien.py` | **`class Kriterien`**: liest und prüft die CSV-Dateien aus `kriterien/` (Fehler mit Datei und Zeile), ordnet CPV-Codes den ZUFALL-Produkten zu. | Notebook (TEIL 1) |
 | `modell.py` | Die Liste `SPALTEN`, die jede Quelle liefern muss, und **`class LaufErgebnis`** (alles, was ein Lauf erzeugt). | Notebook (TEIL 2) |
+| `region.py` | **`class Standort`**, **`class Kreis`**, `berechnen()`: Landkreise im Umkreis der Standorte (Luftlinie), bei jedem Lauf zu Beginn. | neu |
 | `werte.py` | Kleine Hilfsfunktionen: Datum, Land, Vergabeart, Vertragsdauer, Texte bereinigen. | Notebook (TEIL 2) |
 | `netz.py` | Abrufe aus dem Internet mit der Python-Standardbibliothek (kein Zusatzpaket), mit Wiederholung bei Serverfehlern. Nutzt unter Windows Zertifikate und Proxy von Windows. | neu |
 | `quellen/basis.py` | **`class Quelle`** (Basisklasse): `abrufen()`, `umwandeln()`, `holen()`. | neu |
@@ -99,7 +100,8 @@ Der `Agent` kennt keine einzelne Plattform und keine einzelne Regel. Er arbeitet
 | `automatisch/README.md` | Anleitung, wie der Agent einmal im Monat von selbst läuft (Mac und Windows). | neu |
 | `automatisch/einrichten_mac.sh` | Schaltet auf dem Mac den monatlichen Lauf ein. Einmal starten mit `bash automatisch/einrichten_mac.sh`. | neu |
 | `automatisch/ausschalten_mac.sh` | Schaltet den monatlichen Lauf auf dem Mac wieder aus. | neu |
-| `werkzeuge/region_berechnen.py` | Berechnet einmalig die Landkreise im 70-km-Radius der Standorte und schreibt `kriterien/region_kreise.csv`. Nur nötig, wenn sich Standorte oder Radius ändern. | neu |
+| `daten/kreisgrenzen_de.json` | Grenzen der deutschen Landkreise (Eurostat, NUTS 2021 + 2024). Daraus berechnet der Agent bei jedem Lauf die Region. | neu |
+| `werkzeuge/kreisgrenzen_aktualisieren.py` | Lädt die Kreisgrenzen neu von Eurostat. Nur nötig, wenn es neue Kreis-Codes gibt (etwa alle drei Jahre). | neu |
 | `kriterien/` | **Die Suchkriterien als CSV-Dateien:** CPV-Codes, Produkte, Region, Ausschluss-Codes, Ausschluss-Wörter, Suchworte. ZUFALL kann sie in Excel bearbeiten. Anleitung in `kriterien/README.md`. | neu |
 | `dashboard/README.md` | **Platzhalter** für das Power-BI-Dashboard, mit den Fragen, die wir noch klären müssen. | neu |
 | `docs/projekt.md` | Aufgabenstellung und unsere geplante Pipeline. | neu |
@@ -183,7 +185,7 @@ python -m pytest
 ## Wo ändere ich was?
 
 - **Andere CPV-Codes, Produkte, Region, Ausschlüsse oder Suchworte:** nur in den CSV-Dateien in `kriterien/` (in Excel bearbeitbar, siehe [kriterien/README.md](kriterien/README.md))
-- **Standorte oder Radius:** in `kriterien/standorte.csv`, danach `python werkzeuge/region_berechnen.py` ausführen
+- **Standorte oder Radius:** nur in `kriterien/standorte.csv`. Der Agent berechnet die Landkreise bei jedem Lauf neu (Ergebnis im Excel-Blatt *Region*)
 - **Startdatum, Land, Bekanntmachungsarten:** in `agent/einstellungen.py`
 - **Neue Plattform anbinden:** `agent/quellen/vorlage.py` kopieren, Klasse ausfüllen und in `QUELLEN_KLASSEN` in `agent/quellen/__init__.py` eintragen. Sie bekommt automatisch ein eigenes Blatt im Excel.
 - **Neue Prüfung:** Klasse von `Pruefung` ableiten (Beispiel: `agent/pruefungen/frist.py`) und in `standard_pruefungen()` in `agent/pruefungen/__init__.py` eintragen

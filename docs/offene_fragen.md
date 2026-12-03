@@ -14,7 +14,7 @@ Erledigtes einfach abhaken: `- [x]`
 
 ### An ZUFALL klären
 - [ ] **Versionsverlauf:** Ist ein Versionsverlauf der Ausschreibungen gewünscht, wenn sie aktualisiert werden, oder reicht die aktuellste Version mit dem Hinweis „Änderung liegt vor“?
-- [x] **Geografische Angaben:** ZUFALL am 14.11.2026: ca. 70 km um die Standorte. Umgesetzt am 17.11.2026: Luftlinie ab Ortsmitte, Landkreise ganz oder teilweise im Radius (93 NUTS-Codes, `kriterien/region_kreise.csv`).
+- [x] **Geografische Angaben:** ZUFALL am 14.11.2026: ca. 70 km um die Standorte. Umgesetzt am 17.11.2026: Luftlinie ab Ortsmitte, Landkreise ganz oder teilweise im Radius (93 NUTS-Codes). Seit 03.12.2026 bei jedem Lauf neu berechnet aus `kriterien/standorte.csv`, Ergebnis im Excel-Blatt „Region“.
 - [x] **CPV-Codes:** CPV-Liste v2 von ZUFALL erhalten (14.11.2026), steht in `kriterien/cpv_codes.csv`.
 
 ## Aus den Kommentaren im Code

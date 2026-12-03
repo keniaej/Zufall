@@ -1,4 +1,4 @@
-"""Blätter, die bei jedem Lauf komplett neu aufgebaut werden: je Plattform eines und "Status".
+"""Blätter, die bei jedem Lauf komplett neu aufgebaut werden: je Plattform eines, "Status" und "Region".
 
 Gemeinsame Basisklasse `NeuesBlatt`: Unterklassen liefern nur `name` und `tabelle()`,
 das Schreiben und Formatieren übernimmt `schreiben()`.
@@ -81,3 +81,18 @@ class StatusBlatt(NeuesBlatt):
         zeilen += [(f"Abgerufen: {wert}", anzahl) for wert, anzahl in ergebnis.value_counts().items()]
         zeilen += [(f"Übersicht: {wert}", anzahl) for wert, anzahl in self.zahlen.items()]
         return pd.DataFrame(zeilen, columns=["Punkt", "Wert"])
+
+
+class RegionBlatt(NeuesBlatt):
+    """Die Landkreise im Umkreis der Standorte, wie zu Beginn des Laufs aus kriterien/standorte.csv
+    berechnet. Zum Nachschauen, welche Kreise für Landverkehr zählen."""
+
+    name = "Region"
+    SPALTEN = ["NUTS-Code", "Landkreis", "Standort", "Lage", "Entfernung Mittelpunkt km",
+               "Entfernung Rand km", "NUTS-Stand"]
+
+    def __init__(self, region):
+        self.region = region
+
+    def tabelle(self):
+        return pd.DataFrame(self.region, columns=self.SPALTEN)

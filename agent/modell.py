@@ -56,6 +56,7 @@ class LaufErgebnis:
     aussortiert von einer Prüfung aussortiert, mit Spalte "Ausschlussgrund"
     gesamt      = alle, ergänzt um "Ergebnis" (relevant / aussortiert: Grund / Dublette ...)
     status      pro Quelle "ok, N Bekanntmachungen" oder "FEHLER: ..."
+    region      Landkreise im Umkreis der Standorte, wie zu Beginn des Laufs berechnet (Blatt "Region")
     """
     alle: pd.DataFrame
     behalten: pd.DataFrame
@@ -63,3 +64,4 @@ class LaufErgebnis:
     aussortiert: pd.DataFrame
     gesamt: pd.DataFrame
     status: dict = field(default_factory=dict)
+    region: list = field(default_factory=list)

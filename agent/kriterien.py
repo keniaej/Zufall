@@ -1,4 +1,4 @@
-"""Die fachlichen Kriterien von ZUFALL: CPV-Codes, Produkte, Region, Ausschlüsse, Suchworte.
+"""Die fachlichen Kriterien von ZUFALL: CPV-Codes, Produkte, Standorte/Region, Ausschlüsse, Suchworte.
 
 Sie stehen als CSV-Dateien in kriterien/ und können in Excel bearbeitet werden (kriterien/README.md).
 Diese Datei liest sie ein, prüft sie und stellt sie als ein Objekt `Kriterien` bereit:
@@ -10,9 +10,10 @@ Diese Datei liest sie ein, prüft sie und stellt sie als ein Objekt `Kriterien` 
 Quellen und Prüfungen bekommen dieses Objekt übergeben, statt selbst Dateien zu lesen.
 """
 import csv
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from agent import region
 
 
 class KriterienFehler(ValueError):
@@ -39,8 +40,12 @@ class Kriterien:
     cpv_tabelle: list = field(default_factory=list)
     # Produkte mit örtlicher Eingrenzung (aktuell nur Landverkehr)
     region_produkte: list = field(default_factory=list)
-    # Landkreise im Radius: {"DE732": "Fulda (Fulda)", ...}
+    # Standorte aus standorte.csv (agent.region.Standort)
+    standorte: list = field(default_factory=list)
+    # Landkreise im Umkreis, bei jedem Laden neu berechnet: {"DE732": "Fulda (Fulda)", ...}
     region_kreise: dict = field(default_factory=dict)
+    # Dieselben Landkreise mit allen Angaben (Lage, Entfernung ...), für das Blatt "Region" im Excel
+    region_tabelle: list = field(default_factory=list)
     # Hauptcode in dieser Liste (inkl. Unterkategorien) -> aussortiert: {"60112000": "Personenverkehr"}
     ausschluss_codes: dict = field(default_factory=dict)
     # Wort im Titel -> aussortiert (klein geschrieben)
@@ -79,20 +84,37 @@ class Kriterien:
         return None
 
     @classmethod
-    def laden(cls, ordner):
-        """Liest alle CSV-Dateien aus `ordner` und prüft sie. Fehler nennen Datei und Zeile."""
+    def laden(cls, ordner, kreisgrenzen=region.KREISGRENZEN):
+        """Liest alle CSV-Dateien aus `ordner` und prüft sie. Fehler nennen Datei und Zeile.
+        Berechnet dabei die Landkreise im Umkreis der Standorte neu (agent/region.py)."""
         leser = _CsvLeser(Path(ordner))
         regional = leser.produkte()
         produkte, cpv_tabelle = leser.cpv_codes(regional)
+        region_produkte = [p for p, ist_regional in regional.items() if ist_regional]
+        standorte = leser.standorte()
+        if region_produkte and not standorte:
+            raise KriterienFehler(f"kriterien/standorte.csv: kein Standort, aber regional begrenzte Produkte "
+                                  f"({', '.join(region_produkte)}) in kriterien/produkte.csv")
+        region_tabelle = region_berechnen(standorte, kreisgrenzen) if standorte else []
         return cls(
             produkte=produkte,
             cpv_tabelle=cpv_tabelle,
-            region_produkte=[p for p, ist_regional in regional.items() if ist_regional],
-            region_kreise=leser.region_kreise(),
+            region_produkte=region_produkte,
+            standorte=standorte,
+            region_kreise={z["NUTS-Code"]: f"{z['Landkreis']} ({z['Standort']})" for z in region_tabelle},
+            region_tabelle=region_tabelle,
             ausschluss_codes=leser.ausschluss_codes(),
             ausschluss_woerter=[w.lower() for w in leser.woerter("ausschluss_woerter.csv", "Wort")],
             suchworte=leser.woerter("suchworte.csv", "Begriff"),
         )
+
+
+def region_berechnen(standorte, kreisgrenzen):
+    pfad = Path(kreisgrenzen)
+    if not pfad.exists():
+        raise KriterienFehler(f"Datei mit den Kreisgrenzen fehlt: {pfad}. "
+                              f"Neu erzeugen mit: python werkzeuge/kreisgrenzen_aktualisieren.py")
+    return region.berechnen(standorte, region.kreise_laden(pfad))
 
 
 class _CsvLeser:
@@ -167,17 +189,21 @@ class _CsvLeser:
             raise KriterienFehler("kriterien/cpv_codes.csv: kein aktiver CPV-Code")
         return produkte, tabelle
 
-    def region_kreise(self):
-        """region_kreise.csv -> {NUTS-Code: 'Landkreis (Standort)'}"""
-        kreise = {}
-        for z in self.lesen("region_kreise.csv", ["NUTS-Code", "Landkreis"]):
-            nuts = z["NUTS-Code"].upper()
-            if not re.fullmatch(r"DE[0-9A-Z]{3}", nuts):
-                raise KriterienFehler(f"kriterien/region_kreise.csv, Zeile {z['_zeile']}: "
-                                      f"'{z['NUTS-Code']}' ist kein Landkreis-Code (z. B. DE732)")
-            standort = z.get("Standort", "")
-            kreise[nuts] = f"{z['Landkreis']} ({standort})" if standort else z["Landkreis"]
-        return kreise
+    def standorte(self):
+        """standorte.csv -> [region.Standort]. Komma oder Punkt als Dezimalzeichen."""
+        datei, standorte = "standorte.csv", []
+        for z in self.lesen(datei, ["Standort", "Breitengrad", "Längengrad", "Radius km"]):
+            nr = z["_zeile"]
+            if not z["Standort"]:
+                raise KriterienFehler(f"kriterien/{datei}, Zeile {nr}: Name des Standorts fehlt")
+            if any(s.name == z["Standort"] for s in standorte):
+                raise KriterienFehler(f"kriterien/{datei}, Zeile {nr}: Standort '{z['Standort']}' doppelt")
+            breite = zahl(z["Breitengrad"], datei, nr, "Breitengrad", 47, 56)    # Deutschland: ca. 47-55
+            laenge = zahl(z["Längengrad"], datei, nr, "Längengrad", 5, 16)       # Deutschland: ca. 6-15
+            radius = zahl(z["Radius km"], datei, nr, "Radius km", 1, 1000)
+            randkreise = ja_nein(z.get("Randkreise") or "ja", datei, nr, "Randkreise")
+            standorte.append(region.Standort(z["Standort"], breite, laenge, radius, randkreise))
+        return standorte
 
     def ausschluss_codes(self):
         """ausschluss_codes.csv -> {Code: Grund}"""
@@ -196,6 +222,19 @@ def cpv_normalisieren(wert, datei, zeile):
     if not code.isdigit() or len(code) > 8:
         raise KriterienFehler(f"kriterien/{datei}, Zeile {zeile}: '{wert}' ist kein CPV-Code (8 Ziffern)")
     return code.zfill(8)
+
+
+def zahl(wert, datei, zeile, spalte, von, bis):
+    """'50,5515' oder '50.5515' -> 50.5515, mit Prüfung des Bereichs."""
+    try:
+        x = float(wert.replace(",", "."))
+    except ValueError:
+        raise KriterienFehler(f"kriterien/{datei}, Zeile {zeile}: Spalte '{spalte}' muss eine Zahl sein, "
+                              f"nicht '{wert}'") from None
+    if not von <= x <= bis:
+        raise KriterienFehler(f"kriterien/{datei}, Zeile {zeile}: Spalte '{spalte}' = {wert} ist unplausibel "
+                              f"(erwartet zwischen {von} und {bis}). Breite und Länge vertauscht?")
+    return x
 
 
 def ja_nein(wert, datei, zeile, spalte):

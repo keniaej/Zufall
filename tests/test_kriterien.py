@@ -11,6 +11,8 @@ def test_kriterien_stimmig(kriterien):
     assert len(set(kriterien.cpv_codes)) == len(kriterien.cpv_codes)
     if kriterien.region_produkte:
         assert kriterien.region_kreise, "Es gibt regional begrenzte Produkte, aber keine Landkreise"
+        # Jeder Standort liegt selbst in einem Landkreis, der zählt
+        assert {z["Standort"] for z in kriterien.region_tabelle} == {s.name for s in kriterien.standorte}
     # Ein gesuchter Code darf nicht gleichzeitig ausgeschlossen sein
     assert not set(kriterien.cpv_codes) & set(kriterien.ausschluss_codes)
 

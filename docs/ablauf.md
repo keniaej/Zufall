@@ -10,8 +10,9 @@ flowchart TD
     START([Doppelklick auf Agent starten.bat]) --> MAIN["main.py<br/>Agent zusammenbauen"]
     MAIN --> EIN["Einstellungen laden<br/>einstellungen.py"]
     MAIN --> KRIT["Kriterien laden<br/>kriterien.py liest kriterien/*.csv"]
+    KRIT --> REG["Region berechnen<br/>region.py: Landkreise im Umkreis<br/>aus standorte.csv + daten/kreisgrenzen_de.json"]
     EIN --> AGENT
-    KRIT --> AGENT["ablauf.py<br/>Agent.ausfuehren()"]
+    REG --> AGENT["ablauf.py<br/>Agent.ausfuehren()"]
     AGENT --> S1
 
     subgraph S1 ["1 · Quellen abrufen (agent/quellen/)"]
@@ -27,7 +28,7 @@ flowchart TD
     S2 --> S3["3 · Dubletten entfernen<br/>gleiche Verfahrens-ID → neueste Fassung bleibt"]
 
     subgraph S4 ["4 · Prüfungen nacheinander (agent/pruefungen/)"]
-        P1["CPV-Codes<br/>kein ZUFALL-Code / Ausschlusscode"] --> P2["Region<br/>nur Landverkehr: 70-km-Radius"]
+        P1["CPV-Codes<br/>kein ZUFALL-Code / Ausschlusscode"] --> P2["Region<br/>nur Landverkehr: Kreis im Umkreis?"]
         P2 --> P3["Frist<br/>Angebotsfrist abgelaufen"]
         P3 --> P4["Schlagwörter<br/>Ausschlusswort im Titel"]
     end
@@ -36,7 +37,7 @@ flowchart TD
     P4 --> REL[("relevant")]
 
     subgraph S5 ["5 · Bericht (agent/bericht/)"]
-        UEB["Übersicht abgleichen<br/>ZUFALL-Einträge bleiben"] --> BL["Blätter je Plattform<br/>+ Status-Blatt neu"]
+        UEB["Übersicht abgleichen<br/>ZUFALL-Einträge bleiben"] --> BL["Blätter je Plattform<br/>+ Status + Region neu"]
         BL --> SICH["alte Datei sichern<br/>output/sicherungen/ (letzte 10)"]
         SICH --> SPEI["speichern<br/>output/ausschreibungen.xlsx"]
     end
@@ -50,6 +51,7 @@ flowchart TD
 - **CPV-Code:** EU-weite Kennnummer für die Art der Leistung (z. B. 60100000 = Straßentransport)
 - **Verfahrens-ID:** bleibt über alle Änderungen und Plattformen gleich; die Bekanntmachungs-ID ändert sich bei jeder Änderung
 - Dubletten laufen **vor** den Prüfungen, damit die neueste Frist geprüft wird
+- Die **Region** wird bei jedem Lauf zu Beginn neu berechnet: Standort oder Radius in `kriterien/standorte.csv` ändern genügt
 - CPV-Prüfung läuft **vor** der Region, weil die Region das Produkt braucht (nur Landverkehr ist regional begrenzt)
 - Aussortiertes geht nicht verloren: steht mit Grund in den Plattform-Blättern
 - Abbrüche sind zur Übersicht weggelassen: Fehler in einer Kriterien-CSV (Meldung mit Datei und Zeile) und geöffnete Excel-Datei (Prüfung gleich zu Beginn, nicht erst nach dem Abruf)

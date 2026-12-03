@@ -55,7 +55,8 @@ def test_excel_struktur(kriterien, einstellungen):
     pfad = lauf(kriterien, einstellungen, ted + bus(), oev)
     blaetter = pd.read_excel(pfad, sheet_name=None, dtype=str)
 
-    assert list(blaetter) == ["Übersicht", "TED", "oeffentlichevergabe.de", "Status"]
+    assert list(blaetter) == ["Übersicht", "TED", "oeffentlichevergabe.de", "Status", "Region"]
+    assert len(blaetter["Region"]) == len(kriterien.region_tabelle) > 0
     ueb = blaetter["Übersicht"]
     assert list(ueb.columns) == UEBERSICHT_SPALTEN
     assert list(ueb.columns[:17]) == ZUFALL_SPALTEN
@@ -80,7 +81,8 @@ def test_excel_struktur(kriterien, einstellungen):
     # Jedes Blatt ist eine Excel-Tabelle (Strg+T) über den ganzen Bereich
     namen = {ws.title: list(ws.tables) for ws in wb.worksheets}
     assert namen == {"Übersicht": ["Uebersicht"], "TED": ["TED"],
-                     "oeffentlichevergabe.de": ["oeffentlichevergabe_de"], "Status": ["Status"]}
+                     "oeffentlichevergabe.de": ["oeffentlichevergabe_de"], "Status": ["Status"],
+                     "Region": ["Region"]}
     assert wb["TED"].tables["TED"].ref == wb["TED"].dimensions
 
 

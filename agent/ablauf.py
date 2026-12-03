@@ -46,7 +46,7 @@ class Agent:
         ergebnis = LaufErgebnis(
             alle=alle, behalten=behalten, relevant=relevant, aussortiert=aussortiert,
             gesamt=self.ergebnis_je_bekanntmachung(alle, behalten, relevant, aussortiert),
-            status=status,
+            status=status, region=self.kriterien.region_tabelle,
         )
         self.zusammenfassung_ausgeben(ergebnis)
 

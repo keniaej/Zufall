@@ -4,8 +4,9 @@
 
 Unter Windows einfacher: Doppelklick auf "Agent starten.bat" im Hauptordner.
 
-Hier wird der Agent zusammengebaut: Einstellungen und Kriterien laden, Quellen und Prüfungen
-erzeugen, Bericht festlegen. Was der Agent dann tut, steht in agent/ablauf.py.
+Hier wird der Agent zusammengebaut: Einstellungen und Kriterien laden (dabei wird die Region aus
+kriterien/standorte.csv neu berechnet), Quellen und Prüfungen erzeugen, Bericht festlegen.
+Was der Agent dann tut, steht in agent/ablauf.py.
 """
 import argparse
 import sys
@@ -22,13 +23,24 @@ from agent.quellen import alle_quellen
 
 def agent_bauen(einstellungen=None):
     einstellungen = einstellungen or Einstellungen()
+    # Kriterien laden. Die Region (Landkreise im Umkreis der Standorte) wird dabei bei JEDEM Lauf
+    # neu aus kriterien/standorte.csv berechnet, damit Änderungen von ZUFALL sofort gelten.
     kriterien = Kriterien.laden(einstellungen.kriterien_ordner)
+    region_ausgeben(kriterien)
     return Agent(
         quellen=alle_quellen(kriterien, einstellungen),
         pruefungen=standard_pruefungen(kriterien),
         kriterien=kriterien,
         bericht=ExcelBericht(einstellungen),
     )
+
+
+def region_ausgeben(kriterien):
+    im_radius = sum(z["Lage"] == "im Radius" for z in kriterien.region_tabelle)
+    print(f"Region: {len(kriterien.region_tabelle)} Landkreise ({im_radius} im Radius, "
+          f"{len(kriterien.region_tabelle) - im_radius} Randkreise) um {len(kriterien.standorte)} Standorte")
+    for s in kriterien.standorte:
+        print(f"  {s.name}: {s.radius_km:g} km" + ("" if s.randkreise else ", ohne Randkreise"))
 
 
 class Protokoll:

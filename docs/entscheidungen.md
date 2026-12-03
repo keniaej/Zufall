@@ -12,6 +12,7 @@ Beantwortet Frage 3b aus den Jour-fixe-Fragen. Weitere Entscheidungen von ZUFALL
 - **17.11.2026 (Projektteam): Betrieb unter Windows, manuell per Doppelklick** (`Agent starten.bat`); automatischer Lauf über die Aufgabenplanung optional
 - **18.11.2026 (Projektteam): So wenige Pakete wie möglich.** Für den Betrieb nur pandas und openpyxl (7 statt 107 installierte Pakete), Internetabrufe über die Python-Standardbibliothek statt requests; pytest nur für die Entwicklung (`requirements-dev.txt`)
 - **18.11.2026 (Projektteam): Dubletten bei gleichem Veröffentlichungstag:** Es wird die TED-Fassung behalten (Reihenfolge der Quellen). Vorher war die Wahl zufällig (140 Fälle im Lauf vom 18.11.)
+- **03.12.2026 (Projektteam): Region wird bei jedem Lauf neu berechnet.** Standorte, Radius und neu „Randkreise ja/nein“ je Standort nur in `kriterien/standorte.csv`; der Agent rechnet zu Beginn jedes Laufs (offline, Kreisgrenzen in `daten/kreisgrenzen_de.json`). `region_kreise.csv` und das Skript `region_berechnen.py` entfallen; Ergebnis im Excel-Blatt „Region“
 - **14.11.2026 (Projektteam): Keine KI-Bewertung.** Gefiltert wird nur regelbasiert (CPV, Region, Fristen, Schlagwörter); Platzhalter `ki_bewertung.py` entfernt
 
 ## Folgen von "lieber mehr als zu wenig"

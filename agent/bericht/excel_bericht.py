@@ -1,9 +1,10 @@
 """Die Excel-Datei output/ausschreibungen.xlsx: öffnen, Blätter schreiben, sichern, speichern.
 
 Immer DIESELBE Datei, damit Power BI fest mit ihr verbunden bleiben kann.
-Blätter: Übersicht (abgeglichen, siehe uebersicht.py), ein Blatt je Plattform und Status (neu, siehe blaetter.py).
+Blätter: Übersicht (abgeglichen, siehe uebersicht.py), ein Blatt je Plattform, Status und Region
+(neu, siehe blaetter.py).
 Jedes Blatt ist als Excel-Tabelle formatiert (wie Strg+T). Tabellennamen: Uebersicht, TED,
-oeffentlichevergabe_de, Status.
+oeffentlichevergabe_de, Status, Region.
 """
 import os
 import shutil
@@ -13,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 from openpyxl import Workbook, load_workbook
 
-from agent.bericht.blaetter import PlattformBlatt, StatusBlatt
+from agent.bericht.blaetter import PlattformBlatt, RegionBlatt, StatusBlatt
 from agent.bericht.uebersicht import UebersichtAbgleich
 
 
@@ -54,6 +55,7 @@ class ExcelBericht:
             PlattformBlatt(plattform, ergebnis.gesamt).schreiben(wb, position)
             position += 1
         StatusBlatt(ergebnis.status, ergebnis.gesamt, zahlen, self.einstellungen.seit_datum).schreiben(wb, position)
+        RegionBlatt(ergebnis.region).schreiben(wb, position + 1)
         wb.active = 0
 
         self._sichern()

@@ -2,8 +2,8 @@ from agent.pruefungen.basis import Pruefung
 
 
 class RegionPruefung(Pruefung):
-    """Regional begrenzte Produkte (Landverkehr) nur im Gebiet der Standorte (70 km, siehe
-    kriterien/region_kreise.csv). Neue Spalte "Region Landverkehr".
+    """Regional begrenzte Produkte (Landverkehr) nur im Gebiet der Standorte (Radius aus
+    kriterien/standorte.csv, berechnet in agent/region.py). Neue Spalte "Region Landverkehr".
 
     Fliegt nur raus, wenn ALLE Produkte regional begrenzt sind. Landverkehr + Kontraktlogistik
     bleibt also drin, weil Kontraktlogistik keine örtliche Eingrenzung hat.
