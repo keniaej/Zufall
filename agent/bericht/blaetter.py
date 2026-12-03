@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime
 
 import pandas as pd
-from openpyxl.styles import Alignment
+from openpyxl.styles import Alignment, Font
 
 from agent.bericht.excel_hilfen import als_tabelle, blattname, spaltenbreite, zelle_formatieren, zellwert
 
@@ -63,7 +63,13 @@ class PlattformBlatt(NeuesBlatt):
 
 
 class StatusBlatt(NeuesBlatt):
-    """Wann der Lauf war, was jede Plattform geliefert hat, was in der Übersicht passiert ist."""
+    """Wann der Lauf war, was jede Plattform geliefert hat, was in der Übersicht passiert ist.
+
+    Die Zahlen sind aufgeschlüsselt: Jede Zeile ist die Summe der eingerückten "davon"-Zeilen darunter.
+        Abgerufen gesamt          = Dubletten (beide Arten) + verschiedene Verfahren
+        verschiedene Verfahren    = relevant + aussortiert (je Grund)
+        Übersicht: Zeilen         = neu + weiterhin relevant + nicht mehr relevant + nicht mehr gefunden
+    """
 
     name = "Status"
 
@@ -73,14 +79,44 @@ class StatusBlatt(NeuesBlatt):
         self.zahlen = zahlen_uebersicht
         self.seit_datum = seit_datum
 
+    UEBERSICHT_TEXTE = {"neu": "neu (relevant)", "aktualisiert": "weiterhin relevant (aktualisiert)",
+                        "nicht mehr relevant": "nicht mehr relevant", "nicht mehr gefunden": "nicht mehr gefunden"}
+
+    def zeilen(self):
+        """-> Liste (Ebene, Punkt, Wert). Ebene 1 und 2 sind "davon"-Zeilen und werden eingerückt."""
+        z = [(0, "Letzter Lauf", f"{datetime.now():%d.%m.%Y %H:%M}"),
+             (0, "Bekanntmachungen ab", pd.Timestamp(self.seit_datum).strftime("%d.%m.%Y"))]
+        z += [(0, f"Abruf {name}", text) for name, text in self.status.items()]
+
+        ergebnis = self.gesamt["Ergebnis"].fillna("")
+        art = ergebnis.str.extract(r"^(Dublette \([^)]*\))")[0]
+        verfahren = ergebnis[art.isna()]
+        z.append((0, "Abgerufen gesamt (alle Plattformen)", len(ergebnis)))
+        for name in ["Dublette (andere Plattform)", "Dublette (ältere Fassung)"]:
+            z.append((1, f"davon {name}", int((art == name).sum())))
+        z.append((1, "davon verschiedene Verfahren (geprüft)", len(verfahren)))
+        z.append((2, "davon relevant", int((verfahren == "relevant").sum())))
+        aussortiert = verfahren[verfahren != "relevant"].value_counts()
+        z += [(2, f"davon {grund}", int(anzahl)) for grund, anzahl in aussortiert.items()]
+
+        z.append((0, "Übersicht: Zeilen des Agenten", sum(self.zahlen.values())))
+        z += [(1, f"davon {self.UEBERSICHT_TEXTE.get(k, k)}", v) for k, v in self.zahlen.items()]
+        return z
+
     def tabelle(self):
-        zeilen = [("Letzter Lauf", f"{datetime.now():%d.%m.%Y %H:%M}"),
-                  ("Bekanntmachungen ab", pd.Timestamp(self.seit_datum).strftime("%d.%m.%Y"))]
-        zeilen += [(f"Abruf {name}", text) for name, text in self.status.items()]
-        ergebnis = self.gesamt["Ergebnis"].fillna("").str.replace(r"^Dublette.*", "Dublette", regex=True)
-        zeilen += [(f"Abgerufen: {wert}", anzahl) for wert, anzahl in ergebnis.value_counts().items()]
-        zeilen += [(f"Übersicht: {wert}", anzahl) for wert, anzahl in self.zahlen.items()]
-        return pd.DataFrame(zeilen, columns=["Punkt", "Wert"])
+        return pd.DataFrame([(punkt, wert) for _, punkt, wert in self.zeilen()], columns=["Punkt", "Wert"])
+
+    def schreiben(self, wb, position):
+        """Wie bei allen Blättern, dazu "davon"-Zeilen eingerückt und Summenzeilen fett."""
+        ws = super().schreiben(wb, position)
+        for nr, (ebene, _, wert) in enumerate(self.zeilen(), start=2):
+            ws.cell(row=nr, column=1).alignment = Alignment(indent=2 * ebene)
+            if isinstance(wert, int) and ebene < 2:
+                naechste = self.zeilen()[nr - 1][0] if nr - 1 < len(self.zeilen()) else 0
+                if naechste > ebene:   # hat "davon"-Zeilen -> Summe
+                    ws.cell(row=nr, column=1).font = Font(bold=True)
+                    ws.cell(row=nr, column=2).font = Font(bold=True)
+        return ws
 
 
 class RegionBlatt(NeuesBlatt):

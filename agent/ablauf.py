@@ -86,7 +86,9 @@ class Agent:
 
     def ergebnis_je_bekanntmachung(self, alle, behalten, relevant, aussortiert):
         """Ergänzt die komplette Abruf-Tabelle um die Spalte 'Ergebnis' (und 'Region Landverkehr').
-        Ergebnis ist 'relevant', 'aussortiert: <Grund>' oder 'Dublette, behalten wurde ...'.
+        Ergebnis ist 'relevant', 'aussortiert: <Grund>' oder eine der beiden Dubletten-Arten:
+          'Dublette (andere Plattform), behalten wurde ...'  dasselbe Verfahren auf einer anderen Plattform
+          'Dublette (ältere Fassung), behalten wurde ...'    eine neuere Bekanntmachung derselben Plattform
         Zugeordnet wird über die Zeilennummern, die beim Abruf vergeben wurden."""
         gesamt = alle.copy()
         gesamt["Ergebnis"] = None
@@ -101,11 +103,15 @@ class Agent:
         # Dubletten: abgerufen, aber bei der Dubletten-Erkennung weggefallen
         dubletten = gesamt.index.difference(behalten.index)
         if len(dubletten):
-            behalten_als = pd.Series(
-                (behalten["Plattform"] + " " + behalten["Ausschreibungs ID Platform"].astype(str)).values,
-                index=verfahrens_ids(behalten))
-            gesamt.loc[dubletten, "Ergebnis"] = ("Dublette, behalten wurde "
-                                                 + verfahrens_ids(gesamt.loc[dubletten]).map(behalten_als))
+            schluessel = verfahrens_ids(behalten)
+            behalten_als = pd.Series((behalten["Plattform"] + " " + behalten["Ausschreibungs ID Platform"].astype(str)).values,
+                                     index=schluessel)
+            behalten_auf = pd.Series(behalten["Plattform"].values, index=schluessel)
+            zeilen = gesamt.loc[dubletten]
+            verfahren = verfahrens_ids(zeilen)
+            art = (zeilen["Plattform"] == verfahren.map(behalten_auf)).map(
+                {True: "Dublette (ältere Fassung)", False: "Dublette (andere Plattform)"})
+            gesamt.loc[dubletten, "Ergebnis"] = art + ", behalten wurde " + verfahren.map(behalten_als)
         return gesamt
 
     @staticmethod

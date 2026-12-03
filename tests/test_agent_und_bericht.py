@@ -71,7 +71,7 @@ def test_excel_struktur(kriterien, einstellungen):
     assert ted["111-2026"] == "relevant"
     assert ted["222-2026"].startswith("aussortiert: Personenverkehr")
     oev_blatt = blaetter["oeffentlichevergabe.de"]
-    assert oev_blatt.loc[0, "Ergebnis"] == "Dublette, behalten wurde TED 111-2026"
+    assert oev_blatt.loc[0, "Ergebnis"] == "Dublette (andere Plattform), behalten wurde TED 111-2026"
     assert oev_blatt.loc[0, "Zufall Produkt"] == "Kontraktlogistik"          # auch bei Dubletten
     assert oev_blatt.loc[0, "Gefunden auf"] == "TED, oeffentlichevergabe.de"
 
@@ -175,7 +175,7 @@ def test_agent_ohne_bericht_rechnet_nur(kriterien):
     ted, oev = lager()
     ergebnis = Agent([FesteQuelle("TED", ted), FesteQuelle("oeffentlichevergabe.de", oev)],
                      standard_pruefungen(kriterien), kriterien).ausfuehren()
-    assert list(ergebnis.gesamt["Ergebnis"]) == ["relevant", "Dublette, behalten wurde TED 111-2026"]
+    assert list(ergebnis.gesamt["Ergebnis"]) == ["relevant", "Dublette (andere Plattform), behalten wurde TED 111-2026"]
 
 
 def test_geoeffnete_datei_bricht_frueh_ab(kriterien, einstellungen, monkeypatch):
@@ -188,3 +188,25 @@ def test_geoeffnete_datei_bricht_frueh_ab(kriterien, einstellungen, monkeypatch)
     monkeypatch.setattr("builtins.open", gesperrt)
     with pytest.raises(DateiGeoeffnetFehler, match="geöffnet"):
         bericht.pruefen_ob_offen()
+
+
+def test_status_zahlen_gehen_auf(kriterien, einstellungen):
+    """Jede Summe im Status-Blatt = Summe ihrer "davon"-Zeilen. Mit beiden Dubletten-Arten:
+    Lager auf TED + oeV (andere Plattform), Paket zweimal auf TED (ältere Fassung)."""
+    ted, oev = lager()
+    paket_alt = paket()[0] | {"Ausschreibungs ID Platform": "333-alt", "Publikation": pd.Timestamp("2026-10-20")}
+    pfad = lauf(kriterien, einstellungen, ted + bus() + paket() + [paket_alt], oev)
+    status = pd.read_excel(pfad, sheet_name="Status", dtype=str).set_index("Punkt")["Wert"]
+
+    def zahl(punkt):
+        return int(status[punkt])
+    assert zahl("Abgerufen gesamt (alle Plattformen)") == 5
+    assert zahl("davon Dublette (andere Plattform)") == 1
+    assert zahl("davon Dublette (ältere Fassung)") == 1
+    assert zahl("davon verschiedene Verfahren (geprüft)") == 3
+    assert zahl("davon relevant") == 2
+    assert zahl("davon aussortiert: Personenverkehr (Hauptcode)") == 1
+    assert zahl("Übersicht: Zeilen des Agenten") == zahl("davon neu (relevant)") == 2
+
+    ted_blatt = pd.read_excel(pfad, sheet_name="TED", dtype=str).set_index("Ausschreibungs ID Platform")
+    assert ted_blatt.loc["333-alt", "Ergebnis"] == "Dublette (ältere Fassung), behalten wurde TED 333-2026"

@@ -169,8 +169,9 @@ python -m agent.main --protokoll output/log.txt   # Ausgabe zusätzlich ins Prot
 
 Das Ergebnis steht danach in `output/ausschreibungen.xlsx`:
 - **Übersicht:** relevante Ausschreibungen in ZUFALLs Struktur. Wird bei jedem Lauf **abgeglichen**, nicht neu aufgebaut: neue Ausschreibungen kommen unten dazu (feste ID, `Neu = ja`), bekannte werden aktualisiert, nichts wird gelöscht. Spalten wie *Entscheidung* und *Kommentar* oder eigene Spalten von ZUFALL bleiben erhalten.
-- **TED, oeffentlichevergabe.de:** alles, was abgerufen wurde, mit Spalte *Ergebnis*. Jedes Mal neu.
-- **Status:** wann der Lauf war und was jede Plattform geliefert hat.
+- **TED, oeffentlichevergabe.de:** alles, was abgerufen wurde, mit Spalte *Ergebnis*: relevant, aussortiert mit Grund, *Dublette (andere Plattform)* oder *Dublette (ältere Fassung)*. Jedes Mal neu.
+- **Status:** wann der Lauf war, was jede Plattform geliefert hat und was daraus wurde. Die Zahlen sind aufgeschlüsselt: Jede fette Zeile ist die Summe der eingerückten *davon*-Zeilen darunter.
+- **Region:** die Landkreise im Umkreis der Standorte, zu Beginn des Laufs berechnet.
 
 Die Datei muss beim Start **geschlossen** sein, sonst bricht der Agent sofort ab. Vor jedem Speichern wird der alte Stand in `output/sicherungen/` gesichert.
 
