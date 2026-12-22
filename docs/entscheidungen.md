@@ -5,6 +5,15 @@ Beantwortet Frage 3b aus den Jour-fixe-Fragen. Weitere Entscheidungen von ZUFALL
 ## Entscheidungen
 - **14.11.2026: Radius Landverkehr ca. 70 km** um die Standorte (Göttingen, Fulda, Eichenzell, Haiger, Grammetal, Kassel)
 - **17.11.2026 (Projektteam): Radius = Luftlinie ab Ortsmitte je Standort**, großzügig: Landkreis zählt, sobald ein Teil im Radius liegt (einfachste Umsetzung, keine harte Linie). Ergebnis: 93 NUTS-Codes (69 im Radius, 24 Randkreise, NUTS 2021 + 2024), Fulda und Eichenzell als zwei Standorte
+- **22.12.2026: CPV-Codes auf Detailebene** (Datei "CPV-Codes mit Branche und Auftragstyp.xlsx", Blatt "CPV-Codes Relevant", Spalte F). Ersetzt die CPV-Liste v2 und die Entscheidung vom 17.11. zur breiten Trefferliste über Oberbegriffe:
+  - Bereiche und Untergruppen (60000000, 60100000, 60400000, 60600000, 63000000, 63100000, 64000000, 64100000) bleiben relevant, zählen aber nur noch exakt (neue Spalte "Unterkategorien" = nein). *Annahme, von der Projektgruppe zu bestätigen*
+  - Codes mit "Nein" zählen nicht, auch nicht ihre Unterkategorien
+  - 60424000 (Luftfahrzeuge mit Besatzung) und 63121110 (Gaslagerung) ebenfalls "nein": im ersten Blatt als nicht logistikrelevant markiert, lägen sonst unter einem Ja-Code
+  - 79571000, 79920000, 79921000, 79991000 (Postversand, Verpackung, Bestandskontrolle) stehen nicht in der neuen Liste und sind deshalb auf "nein" gesetzt
+- **22.12.2026 (ZUFALL): Ausland.** Hauptziele DK, PL, CZ, AT, CH, FR, LU, BE, NL, SE; selektiv IT, SI, SK, HR, HU, LT, LV, EE, FI, RO, BG; alle gleich berücksichtigen (`laender` in `agent/einstellungen.py`). Hauptfokus dort Kontraktlogistik, Luft- und Seefracht, vorerst aber keine Einschränkung auf Produktebene
+  - ZUFALL schrieb "SL", gelesen als Slowakei (SK), weil Slowenien (SI) schon genannt ist. *Bitte bestätigen*
+  - Der 70-km-Umkreis für Landverkehr gilt nur für Leistungsorte in Deutschland (Projektteam)
+  - Ausländische Auftraggeber kommen praktisch nur über TED, öffentlichevergabe.de ist das deutsche Portal
 - ZUFALL bietet weitere geografische Informationen bei Bedarf an
 - **14.11.2026: Generell lieber mehr Treffer als zu wenige** (Vollständigkeit vor Genauigkeit)
 - **14.11.2026 (Projektteam): Zuerst die Basis fertigstellen, Erweiterungen am Ende.** Keine Relevanz-Spalte jetzt, kann später ergänzt werden

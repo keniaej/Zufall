@@ -40,7 +40,8 @@ class TedQuelle(Quelle):
 
     def anfrage_bauen(self):
         """Suchausdruck in TEDs "Expert Search"-Syntax. Die CPV-Prüfung des Agenten läuft
-        trotzdem, damit alle Quellen gleich behandelt werden."""
+        trotzdem, damit alle Quellen gleich behandelt werden. Sie ist auch nötig: TED liefert zu jedem
+        Code alle Unterkategorien mit, "Unterkategorien = nein" und "Aktiv = nein" kennt TED nicht."""
         e, k = self.einstellungen, self.kriterien
         teile = [
             f"classification-cpv IN ({' '.join(k.cpv_codes)})",

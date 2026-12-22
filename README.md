@@ -16,7 +16,7 @@ Die vollständige Aufgabenstellung steht in [docs/projekt.md](docs/projekt.md), 
 
 | Schritt | Datei | Stand |
 |---------|-------|-------|
-| Kriterien (was gesucht wird) | `kriterien/*.csv` | ✅ CPV-Liste v2 von ZUFALL (14.11.2026), 70-km-Radius, in Excel bearbeitbar |
+| Kriterien (was gesucht wird) | `kriterien/*.csv` | ✅ CPV-Codes auf Detailebene (22.12.2026), 70-km-Radius, in Excel bearbeitbar |
 | 1. Abrufen der Plattformen | `agent/quellen/` | 🟡 siehe Plattform-Tabelle |
 | 1. Feste Filter und Dubletten | `agent/pruefungen/` | ✅ fertig |
 | 2. Excel | `agent/bericht/` | ✅ feste Datei `output/ausschreibungen.xlsx`, Übersicht wird abgeglichen statt neu aufgebaut |

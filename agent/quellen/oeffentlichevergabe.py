@@ -170,7 +170,7 @@ class OeffentlicheVergabeQuelle(Quelle):
             return False
         if any(cpv_passt(zeile["haupt_cpv"], p) for p in self.kriterien.ausschluss_codes):
             return False
-        return any(cpv_passt(c, z) for c in codes for z in self.kriterien.cpv_codes)
+        return bool(self.kriterien.produkte_ermitteln(codes))
 
     def details_ergaenzen(self, treffer):
         """Details aus dem XML, ein Download pro MONAT.

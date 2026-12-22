@@ -17,8 +17,13 @@ class Einstellungen:
     # Bekanntmachungen ab diesem Datum (JJJJMMTT)
     seit_datum: str = "20260801"
 
-    # Land des Auftraggebers (eForms-Kürzel)
-    laender: list = field(default_factory=lambda: ["DEU"])
+    # Land des Auftraggebers (eForms-Kürzel, Klartext in werte.LAENDER_NAMEN)
+    # Ausland laut Antwort von ZUFALL vom 22.12.2026, Hauptziele und selektive Länder gleich behandelt
+    laender: list = field(default_factory=lambda: [
+        "DEU",
+        "DNK", "POL", "CZE", "AUT", "CHE", "FRA", "LUX", "BEL", "NLD", "SWE",          # Hauptziele
+        "ITA", "SVN", "SVK", "HRV", "HUN", "LTU", "LVA", "EST", "FIN", "ROU", "BGR",   # selektiv
+    ])
 
     # Arten von Bekanntmachungen (TED und öffentlichevergabe.de verwenden dieselben Kürzel)
     notice_typen: list = field(default_factory=lambda: [

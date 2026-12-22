@@ -36,6 +36,17 @@ def test_region_nur_fuer_regionale_produkte():
     assert behalten.loc[4, "Region Landverkehr"] == "unklar (kein Landkreis angegeben)"
 
 
+def test_region_gilt_nur_in_deutschland():
+    k = Kriterien(region_produkte=["Landverkehr"], region_kreise={"DE732": "Fulda (Fulda)"})
+    tabelle = pd.DataFrame({
+        "Zufall Produkt": ["Landverkehr"] * 4,
+        "Leistungsort NUTS": ["AT130", "DE212, FR101", "DE212", "AT130, DE732"],
+    })
+    behalten, raus = RegionPruefung(k).pruefen(tabelle)
+    assert list(raus.index) == [2]                       # nur München allein fliegt raus
+    assert list(behalten["Region Landverkehr"]) == ["Ausland: AT130", "Ausland: FR101", "ja: Fulda (Fulda)"]
+
+
 def test_frist_mit_festem_datum():
     heute = pd.Timestamp("2026-11-17")
     tabelle = pd.DataFrame({"Angebotsfrist": [pd.Timestamp("2026-11-16"), pd.Timestamp("2026-11-17"), pd.NaT]})

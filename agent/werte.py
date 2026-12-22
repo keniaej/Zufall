@@ -20,7 +20,10 @@ VERGABEARTEN = {
 LAENDER_NAMEN = {
     "DEU": "Deutschland", "AUT": "Österreich", "CHE": "Schweiz", "NLD": "Niederlande",
     "BEL": "Belgien", "LUX": "Luxemburg", "FRA": "Frankreich", "POL": "Polen",
-    "CZE": "Tschechien", "DNK": "Dänemark",
+    "CZE": "Tschechien", "DNK": "Dänemark", "SWE": "Schweden", "ITA": "Italien",
+    "SVN": "Slowenien", "SVK": "Slowakei", "HRV": "Kroatien", "HUN": "Ungarn",
+    "LTU": "Litauen", "LVA": "Lettland", "EST": "Estland", "FIN": "Finnland",
+    "ROU": "Rumänien", "BGR": "Bulgarien",
 }
 
 

@@ -4,7 +4,7 @@ In diesem Ordner stehen alle fachlichen Kriterien als CSV-Dateien. Sie lassen si
 
 | Datei | Inhalt | Spalten |
 |-------|--------|---------|
-| `cpv_codes.csv` | CPV-Codes, nach denen gesucht wird (Stand: CPV-Liste v2 von ZUFALL, 14.11.2026) | Code, Bezeichnung, Zufall Produkt, Segment, Aktiv |
+| `cpv_codes.csv` | CPV-Codes, nach denen gesucht wird (Stand: Liste mit Ja/Nein auf Detailebene, 21.12.2026) | Code, Bezeichnung, Zufall Produkt, Segment, Aktiv, Unterkategorien |
 | `produkte.csv` | Erlaubte ZUFALL-Produkte und ob sie regional begrenzt sind | Zufall Produkt, Regional begrenzt, Kürzel in ZUFALLs Liste |
 | `standorte.csv` | ZUFALL-Standorte mit Koordinaten der Ortsmitte und Radius (70 km Luftlinie) | Standort, Breitengrad, Längengrad, Radius km |
 | `ausschluss_codes.csv` | Ist einer dieser Codes der **Hauptcode** einer Ausschreibung, wird sie aussortiert (inkl. Unterkategorien) | Code, Bezeichnung, Grund |
@@ -22,9 +22,10 @@ Auch „CSV (Trennzeichen-getrennt)“ und Komma statt Semikolon funktionieren. 
 ## Regeln
 
 - **Code:** 8 Ziffern. `60100000-9` (mit Prüfziffer) geht auch, die Prüfziffer wird ignoriert. Jeder Code darf nur einmal vorkommen.
-- **Oberbegriffe** schließen alle Unterkategorien ein: `60100000` findet auch `60112000` (Busse). Unerwünschte Unterkategorien gehören deshalb nach `ausschluss_codes.csv`.
-- **Gleicher Zweig, mehrere Produkte:** Es gewinnt der genaueste Code. `60183000` (NSE) schlägt `60180000` (Landverkehr), und `60000000` (Transport allgemein) greift nur, wenn kein genauerer Code passt.
-- **Aktiv:** `ja` oder `nein`. Mit `nein` bleibt ein Code in der Liste stehen, wird aber nicht gesucht. Das ist praktisch zum Ausprobieren.
+- **Unterkategorien:** `ja` = der Code findet auch alles darunter (`64120000` findet auch `64121200` Paketzustellung). `nein` = es zählt nur genau dieser Code. Bereiche und Untergruppen wie `60000000` oder `60100000` stehen auf `nein`, sonst kämen Taxi, Busse oder Reisebüros mit. Leer = `ja`.
+- **Gleicher Zweig, mehrere Produkte:** Es gewinnt der genaueste Code. `63111000` (Seefracht) schlägt `63110000` (Kontraktlogistik).
+- **Aktiv:** `ja` oder `nein`. `nein` heißt nicht relevant, auch für alles darunter, außer ein genauerer Code steht auf `ja`: `60183000` (nein) zählt nicht, obwohl `60180000` auf `ja` steht. `60161000` (ja) zählt, obwohl `60160000` auf `nein` steht.
+- **Mehrere Codes in einer Ausschreibung:** Ein relevanter Code reicht. Soll ein **Hauptcode** immer zum Aussortieren führen, gehört er nach `ausschluss_codes.csv`.
 - **Zufall Produkt** muss genau so in `produkte.csv` stehen. Ein neues Produkt zuerst dort eintragen.
 - **Regional begrenzt = ja:** Ausschreibungen dieses Produkts zählen nur, wenn der Leistungsort in einem Landkreis im Umkreis der Standorte liegt (siehe unten). Ohne Angabe zum Leistungsort bleiben sie drin.
 - **Ausschluss-Wörter** werden ohne Rücksicht auf Groß- und Kleinschreibung gesucht und passen auch auf Wortanfänge: `pax` sortiert auch „PAX-Flüge“ aus.
@@ -50,6 +51,7 @@ Welche Kreise herausgekommen sind, steht danach im Excel auf dem Blatt **Region*
 - Die Kreisgrenzen liegen in `daten/kreisgrenzen_de.json`. Neu laden muss man sie nur, wenn Eurostat
   neue Kreis-Codes veröffentlicht (etwa alle drei Jahre): `python werkzeuge/kreisgrenzen_aktualisieren.py`
 
+Der Umkreis gilt nur in Deutschland: Liegt ein Leistungsort im Ausland, bleibt die Ausschreibung drin.
 Ausschreibungen ganz ohne Angabe zum Leistungsort bleiben drin (lieber mehr als zu wenig).
 
 ## Prüfen nach einer Änderung

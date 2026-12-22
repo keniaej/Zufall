@@ -5,7 +5,7 @@ import pytest
 from agent.quellen import QUELLEN_KLASSEN, Quelle
 from agent.quellen.oeffentlichevergabe import version_nr, xml_dateien_je_bekanntmachung
 from agent.quellen.ted import TedQuelle, sprachtext
-from agent.werte import fristart_waehlen, laufzeit, text_bereinigen
+from agent.werte import fristart_waehlen, land, laufzeit, text_bereinigen
 from conftest import FesteQuelle, zeile
 
 
@@ -42,6 +42,13 @@ def test_ted_anfrage(kriterien, einstellungen):
     assert "60100000" in anfrage["query"]
     assert f"publication-date>={einstellungen.seit_datum}" in anfrage["query"]
     assert "NOT main-classification-proc IN (60112000" in anfrage["query"]
+
+
+def test_alle_laender_werden_gesucht_und_haben_namen(kriterien, einstellungen):
+    query = TedQuelle(kriterien, einstellungen).anfrage_bauen()["query"]
+    assert "buyer-country IN (DEU DNK POL " in query
+    assert len(set(einstellungen.laender)) == 22         # Deutschland + 21 Länder von ZUFALL
+    assert not [k for k in einstellungen.laender if land(k) == k], "Name fehlt in werte.LAENDER_NAMEN"
 
 
 def test_sprachtext_ted():

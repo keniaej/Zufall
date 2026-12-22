@@ -38,6 +38,11 @@ class Kriterien:
     produkte: dict = field(default_factory=dict)
     # Je aktivem Code: Code, Bezeichnung, Zufall Produkt, Segment
     cpv_tabelle: list = field(default_factory=list)
+    # Codes mit "Unterkategorien = nein" (Bereiche und Untergruppen): zählen nur, wenn genau dieser Code
+    # in der Bekanntmachung steht. 60100000 holt also nicht mehr automatisch Taxi oder Busse herein.
+    nur_exakt: set = field(default_factory=set)
+    # Codes mit "Aktiv = nein" samt Unterkategorien: kein Treffer, außer ein genauerer Code ist aktiv
+    nicht_relevant: list = field(default_factory=list)
     # Produkte mit örtlicher Eingrenzung (aktuell nur Landverkehr)
     region_produkte: list = field(default_factory=list)
     # Standorte aus standorte.csv (agent.region.Standort)
@@ -58,18 +63,19 @@ class Kriterien:
         """Alle aktiven Codes als eine Liste, für Abfragen und Filter."""
         return [code for codes in self.produkte.values() for code in codes]
 
+    def produkt_zu_code(self, code):
+        """ZUFALL-Produkt zu einem einzelnen CPV-Code, sonst None. Es zählt der GENAUESTE passende
+        Eintrag aus cpv_codes.csv, auch wenn er auf "nein" steht: 60183000 (Lieferwagen, nein) zählt
+        nicht, obwohl es im CPV-Baum unter 60180000 (Güterfahrzeuge, ja) liegt."""
+        eintraege = [(ziel, produkt) for produkt, ziele in self.produkte.items() for ziel in ziele]
+        eintraege += [(ziel, None) for ziel in self.nicht_relevant]
+        passend = [(len(ziel.rstrip("0")), produkt) for ziel, produkt in eintraege
+                   if (str(code) == ziel if ziel in self.nur_exakt else cpv_passt(code, ziel))]
+        return max(passend, key=lambda p: p[0])[1] if passend else None   # längster Präfix = genauester Code
+
     def produkte_ermitteln(self, codes):
-        """Ordnet CPV-Codes ZUFALL-Produkten zu. Pro Code zählt der GENAUESTE passende
-        ZUFALL-Code. Sonst fiele 60161000 (Paket, NSE) auch unter 60100000 (Straße, Landverkehr),
-        weil es im CPV-Baum darunter liegt."""
-        gefunden = set()
-        for code in codes:
-            kandidaten = [(len(ziel.rstrip("0")), produkt)
-                          for produkt, ziele in self.produkte.items()
-                          for ziel in ziele if cpv_passt(code, ziel)]
-            if kandidaten:
-                gefunden.add(max(kandidaten)[1])   # längster Präfix = genauester Code
-        return sorted(gefunden)
+        """Alle ZUFALL-Produkte zu einer Liste von CPV-Codes. Leer heißt: kein relevanter Code dabei."""
+        return sorted({p for p in map(self.produkt_zu_code, codes) if p})
 
     def produkt_text(self, alle_cpv):
         """'60100000, 63120000' -> 'Kontraktlogistik, Landverkehr', leer (None) ohne ZUFALL-Code."""
@@ -89,7 +95,7 @@ class Kriterien:
         Berechnet dabei die Landkreise im Umkreis der Standorte neu (agent/region.py)."""
         leser = _CsvLeser(Path(ordner))
         regional = leser.produkte()
-        produkte, cpv_tabelle = leser.cpv_codes(regional)
+        produkte, cpv_tabelle, nur_exakt, nicht_relevant = leser.cpv_codes(regional)
         region_produkte = [p for p, ist_regional in regional.items() if ist_regional]
         standorte = leser.standorte()
         if region_produkte and not standorte:
@@ -99,6 +105,8 @@ class Kriterien:
         return cls(
             produkte=produkte,
             cpv_tabelle=cpv_tabelle,
+            nur_exakt=nur_exakt,
+            nicht_relevant=nicht_relevant,
             region_produkte=region_produkte,
             standorte=standorte,
             region_kreise={z["NUTS-Code"]: f"{z['Landkreis']} ({z['Standort']})" for z in region_tabelle},
@@ -167,8 +175,8 @@ class _CsvLeser:
         return produkte
 
     def cpv_codes(self, bekannte_produkte):
-        """cpv_codes.csv -> ({Produkt: [Codes]}, [dict je aktivem Code])"""
-        produkte, tabelle, gesehen = {}, [], set()
+        """cpv_codes.csv -> ({Produkt: [Codes]}, [dict je aktivem Code], {nur exakte Codes}, [nicht relevante Codes])"""
+        produkte, tabelle, nur_exakt, nicht_relevant, gesehen = {}, [], set(), [], set()
         for z in self.lesen("cpv_codes.csv", ["Code", "Bezeichnung", "Zufall Produkt", "Aktiv"]):
             nr = z["_zeile"]
             code = cpv_normalisieren(z["Code"], "cpv_codes.csv", nr)
@@ -176,18 +184,22 @@ class _CsvLeser:
                 raise KriterienFehler(f"kriterien/cpv_codes.csv, Zeile {nr}: Code {code} steht doppelt in der Liste")
             gesehen.add(code)
             if not ja_nein(z["Aktiv"], "cpv_codes.csv", nr, "Aktiv"):
+                nicht_relevant.append(code)
                 continue
             produkt = z["Zufall Produkt"]
             if produkt not in bekannte_produkte:
                 raise KriterienFehler(
                     f"kriterien/cpv_codes.csv, Zeile {nr}: Produkt '{produkt}' gibt es nicht in kriterien/produkte.csv. "
                     f"Erlaubt: {', '.join(bekannte_produkte)}")
+            # Spalte fehlt oder ist leer -> wie bisher mit Unterkategorien
+            if not ja_nein(z.get("Unterkategorien") or "ja", "cpv_codes.csv", nr, "Unterkategorien"):
+                nur_exakt.add(code)
             produkte.setdefault(produkt, []).append(code)
             tabelle.append({"Code": code, "Bezeichnung": z["Bezeichnung"], "Zufall Produkt": produkt,
                             "Segment": z.get("Segment", "")})
         if not tabelle:
             raise KriterienFehler("kriterien/cpv_codes.csv: kein aktiver CPV-Code")
-        return produkte, tabelle
+        return produkte, tabelle, nur_exakt, nicht_relevant
 
     def standorte(self):
         """standorte.csv -> [region.Standort]. Komma oder Punkt als Dezimalzeichen."""
