@@ -6,6 +6,7 @@
 output/*
 !output/.gitkeep
 *.xlsx
+!vergleich/*.xlsx
 ~$*.xlsx
 
 # Python
