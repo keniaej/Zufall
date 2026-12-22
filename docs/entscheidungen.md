@@ -14,6 +14,7 @@ Beantwortet Frage 3b aus den Jour-fixe-Fragen. Weitere Entscheidungen von ZUFALL
   - ZUFALL schrieb "SL", gelesen als Slowakei (SK), weil Slowenien (SI) schon genannt ist. *Bitte bestätigen*
   - Der 70-km-Umkreis für Landverkehr gilt nur für Leistungsorte in Deutschland (Projektteam)
   - Ausländische Auftraggeber kommen praktisch nur über TED, öffentlichevergabe.de ist das deutsche Portal
+- **22.12.2026: Fehler in der CPV-Prüfung behoben.** Bekanntmachungen ohne relevanten Code wurden im echten Lauf nie aussortiert (NaN statt None). Testlauf danach, nur TED, alle 22 Länder: 2.218 abgerufen, 791 ohne relevanten Code aussortiert, 372 relevant (33 Deutschland, 339 Ausland)
 - ZUFALL bietet weitere geografische Informationen bei Bedarf an
 - **14.11.2026: Generell lieber mehr Treffer als zu wenige** (Vollständigkeit vor Genauigkeit)
 - **14.11.2026 (Projektteam): Zuerst die Basis fertigstellen, Erweiterungen am Ende.** Keine Relevanz-Spalte jetzt, kann später ergänzt werden

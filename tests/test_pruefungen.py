@@ -17,6 +17,19 @@ def test_ausschluss_code_sortiert_aus(kriterien):
     assert list(behalten["Zufall Produkt"]) == ["Landverkehr"]
 
 
+def test_ohne_relevanten_code_wird_aussortiert(kriterien):
+    # Wie im echten Lauf: Das Produkt steht schon in der Tabelle, fehlende Werte sind dort NaN statt None
+    tabelle = pd.DataFrame({
+        "Vergabe Branchen Code": ["64212000", "63120000", "60183000"],
+        "Alle CPV": ["32250000, 64212000", "63120000", "60183000"],
+    })
+    tabelle["Zufall Produkt"] = tabelle["Alle CPV"].map(kriterien.produkt_text).astype(object).where(
+        lambda s: s.notna(), float("nan"))
+    behalten, raus = CpvPruefung(kriterien).pruefen(tabelle)
+    assert list(behalten.index) == [1]
+    assert set(raus["Ausschlussgrund"]) == {"kein ZUFALL-CPV-Code"}
+
+
 def test_schlagwort_sortiert_aus(kriterien):
     tabelle = pd.DataFrame({"Titel": ["Schülerbeförderung Kassel", "Lagerlogistik"]})
     behalten, raus = SchlagwortPruefung(kriterien).pruefen(tabelle)

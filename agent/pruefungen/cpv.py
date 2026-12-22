@@ -1,4 +1,5 @@
 from agent.pruefungen.basis import Pruefung
+from agent.werte import leer
 
 
 class CpvPruefung(Pruefung):
@@ -18,7 +19,7 @@ class CpvPruefung(Pruefung):
             ausschluss = self.kriterien.ausschlussgrund(hauptcode)
             if ausschluss:
                 gruende.append(f"{ausschluss} (Hauptcode)")
-            elif not produkt:
+            elif leer(produkt):   # pandas macht aus None gern NaN, und "not NaN" ist False
                 gruende.append("kein ZUFALL-CPV-Code")
             else:
                 gruende.append(None)
